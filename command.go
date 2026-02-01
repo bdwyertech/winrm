@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 )
 
 type commandWriter struct {
@@ -86,9 +87,10 @@ func fetchOutput(ctx context.Context, command *Command) {
 			return
 		case <-ctxDone:
 			command.err = ctx.Err()
-			ctxDone = nil
 			command.Close()
-		default:
+			close(command.done)
+			return
+		case <-time.After(200 * time.Millisecond):
 			finished, err := command.slurpAllOutput()
 			if finished {
 				command.err = err
